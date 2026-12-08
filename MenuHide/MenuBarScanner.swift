@@ -1,7 +1,7 @@
 import AppKit
 import ApplicationServices
 
-/// Ein Menüleisten-Symbol, wie es die Bedienungshilfen melden.
+/// A menu bar icon as reported by the Accessibility API.
 struct MenuBarItem {
     let pid: pid_t
     let bundleID: String?
@@ -9,12 +9,12 @@ struct MenuBarItem {
     let identifier: String?
 }
 
-/// Liest über die Bedienungshilfen-API, wo welches Symbol in der Menüleiste liegt.
-/// Unter macOS 27 ist das der einzige Weg, auch für die eigenen Symbole.
+/// Uses the Accessibility API to find where each icon sits in the menu bar.
+/// On macOS 27 this is the only way, even for our own status items.
 enum MenuBarScanner {
     static var isTrusted: Bool { AXIsProcessTrusted() }
 
-    /// Zeigt den Systemdialog für die Bedienungshilfen-Freigabe.
+    /// Shows the system prompt for Accessibility access.
     static func requestTrust() {
         let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(options)
@@ -26,8 +26,8 @@ enum MenuBarScanner {
         }
     }
 
-    /// Nicht auf dem Main-Thread aufrufen: Die Abfrage der eigenen Symbole
-    /// muss der Main-Thread beantworten können.
+    /// Do not call on the main thread: queries for our own items
+    /// have to be answered by the main thread.
     static func scan(apps: [(pid: pid_t, bundleID: String?)]) -> [MenuBarItem] {
         var result: [MenuBarItem] = []
         for app in apps {
@@ -45,7 +45,7 @@ enum MenuBarScanner {
         return result
     }
 
-    // MARK: AX-Hilfsfunktionen
+    // MARK: AX helpers
 
     private static func copy(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
         var value: CFTypeRef?

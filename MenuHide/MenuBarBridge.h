@@ -2,20 +2,20 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// Kapselt die private macOS-27-API aus MenuBarClientCore.framework
-/// (die Funktion hinter dem "Assessment Mode"/Prüfungsmodus).
-/// Solange eine Einschränkung aktiv ist, zeigt macOS nur Menüleisten-Symbole
-/// von Apps, deren Bundle-ID in der Liste steht.
+/// Wraps the private macOS 27 API from MenuBarClientCore.framework
+/// (the feature behind "Assessment Mode").
+/// While a restriction is active, macOS only shows menu bar icons
+/// of apps whose bundle ID is on the list.
 @interface MenuBarBridge : NSObject
 
-/// YES, wenn die private API auf diesem System gefunden wurde.
+/// YES if the private API was found on this system.
 @property (nonatomic, readonly) BOOL isAvailable;
 
-/// Nur diese Apps bleiben sichtbar. NO, wenn die API fehlt oder einen Fehler wirft.
+/// Only these apps stay visible. NO if the API is missing or throws.
 - (BOOL)restrictToBundleIdentifiers:(NSArray<NSString *> *)bundleIdentifiers
     NS_SWIFT_NAME(restrict(allowing:));
 
-/// Hebt die Einschränkung auf, alle Symbole werden wieder gezeigt.
+/// Lifts the restriction so all icons are shown again.
 - (void)releaseRestriction;
 
 @end

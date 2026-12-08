@@ -1,8 +1,8 @@
 #import "MenuBarBridge.h"
 #import <dlfcn.h>
 
-// Signaturen der privaten Klassen, nur für den Compiler.
-// Ob es sie wirklich gibt, prüft -isAvailable zur Laufzeit.
+// Signatures of the private classes, for the compiler only.
+// -isAvailable checks at runtime whether they actually exist.
 @interface NSObject (MenuHidePrivateAPI)
 - (instancetype)initWithAllowedSystemItems:(NSArray *)systemItems
                   allowedBundleIdentifiers:(NSArray *)bundleIdentifiers;
@@ -38,15 +38,15 @@
         return NO;
     }
 
-    // Alle Systemsymbole (Uhr, WLAN, Akku ...) erlauben. 0...255 statt 0...63,
-    // sonst verschwindet z. B. Bildschirmsynchronisierung.
+    // Allow all system items (clock, Wi-Fi, battery ...). Use 0...255, not 0...63,
+    // otherwise e.g. Screen Mirroring disappears.
     NSMutableArray<NSNumber *> *systemItems = [NSMutableArray arrayWithCapacity:256];
     for (NSInteger i = 0; i < 256; i++) {
         [systemItems addObject:@(i)];
     }
 
     @try {
-        // Muss ein NSArray sein, ein NSSet wirft eine Exception.
+        // Must be an NSArray; an NSSet throws an exception.
         id configuration = [[_configurationClass alloc] initWithAllowedSystemItems:[systemItems copy]
                                                           allowedBundleIdentifiers:[bundleIdentifiers copy]];
         if (configuration == nil) {

@@ -1,61 +1,61 @@
 # MenuHide
 
-Kleine Mac-App, die Menüleisten-Symbole hinter einem Pfeil versteckt. Gebaut für **macOS 27 Golden Gate**, wo klassische Tools wie Ice oder ältere Bartender-Versionen nicht mehr funktionieren.
+A small Mac app that hides menu bar icons behind a chevron. Built for **macOS 27 Golden Gate**, where classic tools like Ice or older Bartender versions no longer work.
 
 ```
- [Immer versteckt]  ⦙  [Versteckt]  ‹  [Sichtbar]   Akku WLAN Uhr
-                 Trenner          Pfeil
+ [Always Hidden]  ⦙  [Hidden]  ‹  [Visible]   Battery Wi-Fi Clock
+               divider      chevron
 ```
 
-## Funktionen
+## Features
 
-- **Drei Bereiche:** Sichtbar, Versteckt, Immer versteckt
-- **Drag & Drop:** ⌘ in der Menüleiste halten, Symbole zwischen die Trenner ziehen, loslassen
-- **Automatisch aufklappen**, wenn der Zeiger kurz rechts in der Menüleiste ruht
-- **Automatisch einklappen** nach einstellbarer Zeit (Aus / 2 / 3 / 5 / 10 / 30 s), nicht solange ein Menü einer versteckten App offen ist
-- Zuordnung auch per Rechtsklick-Menü möglich
-- Start beim Anmelden
+- **Three sections:** Visible, Hidden, Always Hidden
+- **Drag & drop:** hold ⌘ in the menu bar, drag icons between the dividers, release
+- **Expand on hover** when the pointer rests on the right side of the menu bar
+- **Auto-collapse** after a configurable delay (Off / 2 / 3 / 5 / 10 / 30 s), but not while a hidden app has a menu open
+- Assign sections from the right-click menu as well
+- Launch at login
+- **English and German**, follows the system language or can be switched in the menu
 
-| Bereich | Eingeklappt | Ausgeklappt | ⌘ gedrückt |
+| Section | Collapsed | Expanded | ⌘ held |
 |---|---|---|---|
-| Sichtbar | ✓ | ✓ | ✓ |
-| Versteckt | – | ✓ | ✓ |
-| Immer versteckt | – | – | ✓ |
+| Visible | ✓ | ✓ | ✓ |
+| Hidden | – | ✓ | ✓ |
+| Always Hidden | – | – | ✓ |
 
 ## Installation
 
-1. `MenuHide-x.y.zip` aus den [Releases](../../releases) laden und entpacken.
-2. `MenuHide.app` nach **Programme** ziehen. Die App muss dort liegen, sonst versteckt macOS ihre eigenen Symbole.
-3. Die App ist nicht notarisiert. Beim ersten Start: Rechtsklick → **Öffnen**, oder unter *Systemeinstellungen → Datenschutz & Sicherheit* „Dennoch öffnen“.
-4. Unter *Datenschutz & Sicherheit → Bedienungshilfen* MenuHide erlauben. Nur so sieht die App, wohin du die Symbole gezogen hast.
+1. Download `MenuHide-x.y.dmg` from [Releases](../../releases), open it and drag `MenuHide.app` to **Applications**. The app must live there, otherwise macOS hides its own icons.
+2. The app is not notarized. On first launch: right-click → **Open**, or click "Open Anyway" in *System Settings → Privacy & Security*.
+3. Allow MenuHide in *Privacy & Security → Accessibility*. This is how it sees where you dragged the icons.
 
-## Bedienung
+## Usage
 
-| Aktion | Wirkung |
+| Action | Result |
 |---|---|
-| Linksklick auf ‹ | Ein-/Ausklappen |
-| ⌘ halten in der Menüleiste | Alle Symbole zeigen, Symbole ziehen |
-| Klick auf ⦙ | Anordnen-Modus an/aus |
-| Rechtsklick | Menü: Zuordnung, Automatik, Anmeldestart, Diagnose |
+| Click ‹ | Expand / collapse |
+| Hold ⌘ in the menu bar | Show all icons, drag them between sections |
+| Click ⦙ | Toggle arrange mode |
+| Right-click | Menu: sections, automation, language, launch at login, diagnostics |
 
-## Selbst bauen
+## Building
 
-Xcode öffnen, `MenuHide.xcodeproj` laden, ⌘R. Beim ersten Start bietet die App an, sich nach „Programme“ zu kopieren.
+Open `MenuHide.xcodeproj` in Xcode and press ⌘R. On first launch the app offers to copy itself to Applications.
 
-Die App ist nur lokal signiert. Nach jedem neuen Build muss die Bedienungshilfen-Freigabe entfernt und neu erteilt werden.
+The app is only ad-hoc signed, so after every new build you have to remove and re-add it under Accessibility.
 
-## Wie es funktioniert
+## How it works
 
-macOS 27 zeichnet die Menüleiste als ein einziges Fenster, daher funktioniert der alte Trick (Symbole aus dem Bild schieben) nicht mehr. MenuHide nutzt stattdessen die private Funktion hinter dem Prüfungsmodus (`MBAssessmentModeAssertion` aus `MenuBarClientCore.framework`): Die App gibt eine Liste erlaubter Apps an, macOS blendet alle anderen aus. Die Positionen der Symbole liest MenuHide über die Bedienungshilfen (`AXExtrasMenuBar`).
+macOS 27 draws the whole menu bar as a single window, so the old trick of pushing icons off screen no longer works. Instead, MenuHide uses the private feature behind Assessment Mode (`MBAssessmentModeAssertion` from `MenuBarClientCore.framework`): the app passes a list of allowed apps and macOS hides all others. Icon positions are read through the Accessibility API (`AXExtrasMenuBar`).
 
-## Einschränkungen
+## Limitations
 
-- Benutzt eine **private Apple-API**. Ein macOS-Update kann sie ändern, dann meldet MenuHide das, statt abzustürzen.
-- Versteckt wird pro **App**, nicht pro Symbol. Bei mehreren Symbolen einer App zählt das linke.
-- Solange etwas versteckt ist, öffnet ein Klick auf die Uhr die Mitteilungszentrale nicht, und „Now Playing“ sowie Mikrofon-/Kamera-Anzeigen sind ausgeblendet.
-- Symbole von Prozessen ohne Bundle-ID werden bei aktiver Sperre immer mit versteckt.
-- Apples eigene Symbole (Uhr, WLAN, Akku …) bleiben immer sichtbar. Ausblenden geht über *Systemeinstellungen → Menüleiste*.
+- Uses a **private Apple API**. A macOS update may change it; MenuHide then reports the problem instead of crashing.
+- Hiding works per **app**, not per icon. If an app has several icons, the leftmost one decides.
+- While anything is hidden, clicking the clock does not open Notification Center, and Now Playing as well as the microphone/camera indicators are hidden.
+- Icons of processes without a bundle ID are always hidden while a restriction is active.
+- Apple's own items (clock, Wi-Fi, battery …) always stay visible. Hide those in *System Settings → Menu Bar*.
 
-## Lizenz
+## License
 
 MIT

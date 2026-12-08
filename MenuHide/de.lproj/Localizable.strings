@@ -1,0 +1,35 @@
+/* German UI strings for MenuHide. Keys are the English texts. */
+
+"%@ (not running)" = "%@ (nicht aktiv)";
+"Accessibility Access Required" = "Bedienungshilfen-Zugriff nötig";
+"After %d Seconds" = "Nach %d Sekunden";
+"Always Hidden" = "Immer versteckt";
+"Auto-Collapse" = "Automatisch einklappen";
+"Cancel" = "Abbrechen";
+"Copy Diagnostics" = "Diagnose kopieren";
+"Copy MenuHide to Applications?" = "MenuHide nach „Programme“ kopieren?";
+"Copy and Relaunch" = "Kopieren und neu starten";
+"Expand on Hover" = "Beim Darüberfahren einblenden";
+"Finish Arranging" = "Anordnen beenden";
+"Hidden" = "Versteckt";
+"Hiding Failed" = "Ausblenden fehlgeschlagen";
+"Hiding Not Available" = "Ausblenden nicht verfügbar";
+"Language" = "Sprache";
+"Later" = "Später";
+"Launch at Login" = "Beim Anmelden starten";
+"Off" = "Aus";
+"Open Settings" = "Einstellungen öffnen";
+"Quit MenuHide" = "MenuHide beenden";
+"Restart MenuHide to change the language?" = "MenuHide neu starten, um die Sprache zu wechseln?";
+"Restart Now" = "Jetzt neu starten";
+"Run From Here Anyway" = "Trotzdem hier starten";
+"Sections" = "Zuordnung";
+"Show All Icons to Arrange" = "Alle Symbole zum Anordnen zeigen";
+"System" = "System";
+"The macOS feature reported an error. See Console for details." = "Die macOS-Funktion hat einen Fehler gemeldet. Details stehen in der Konsole.";
+"The required macOS feature was not found. MenuHide requires macOS 27." = "Die benötigte macOS-Funktion wurde nicht gefunden. MenuHide läuft nur unter macOS 27.";
+"Tip: Hold ⌘ and drag icons" = "Tipp: ⌘ halten und Symbole ziehen";
+"To see where you dragged the icons, MenuHide needs access under Privacy & Security → Accessibility." = "Damit MenuHide sieht, wo du die Symbole hingezogen hast, braucht es Zugriff unter Datenschutz & Sicherheit → Bedienungshilfen.";
+"Visible" = "Sichtbar";
+"macOS only recognizes MenuHide in the Applications folder. Running from here, it would hide its own icons too." = "macOS erkennt MenuHide nur im Ordner „Programme“. Von hier aus würde es seine eigenen Symbole mit verstecken.";
+"⚠︎ Grant Accessibility Access…" = "⚠︎ Bedienungshilfen freigeben …";

@@ -1,12 +1,12 @@
 import AppKit
 import ServiceManagement
 
-/// Aufbau der Menüleiste (rechts ist der Bildschirmrand):
+/// Menu bar layout (the right edge of the screen is on the right):
 ///
-///   [Immer versteckt]  ⦙  [Versteckt]  ‹  [Sichtbar]  Uhr
-///                    Trenner         Pfeil
+///   [Always Hidden]  ⦙  [Hidden]  ‹  [Visible]  Clock
+///                 divider      chevron
 ///
-/// Mit gedrückter ⌘-Taste zieht man Symbole zwischen die Bereiche.
+/// Hold ⌘ and drag icons between the sections.
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private enum Mode { case collapsed, expanded, arranging }
@@ -21,7 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let ownPID = ProcessInfo.processInfo.processIdentifier
 
     private var mode: Mode = .expanded
-    private var stickyArrange = false      // Anordnen über das Menü gestartet
+    private var stickyArrange = false      // arrange mode started from the menu
     private var finishingArrange = false
     private var commandUpSince: Date?
 
@@ -33,12 +33,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var didShowFailure = false
     private var lastScan: [MenuBarItem] = []
 
-    // MARK: - Start / Ende
+    // MARK: - Launch / Quit
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if moveToApplicationsIfNeeded() { return }
 
-        // Zuerst den Pfeil anlegen, dann den Trenner: neue Symbole landen links.
+        // Create the chevron first, then the divider: new items appear to the left.
         chevron = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         chevron.autosaveName = "MenuHideChevron"
         divider = NSStatusBar.system.statusItem(withLength: Self.dividerWidth)
@@ -54,8 +54,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateAppearance()
 
         guard bridge.isAvailable else {
-            showAlert("Ausblenden nicht verfügbar",
-                      "Die benötigte macOS-Funktion wurde nicht gefunden. MenuHide läuft nur unter macOS 27.")
+            showAlert(L("Hiding Not Available"),
+                      L("The required macOS feature was not found. MenuHide requires macOS 27."))
             return
         }
 
@@ -81,7 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         bridge.releaseRestriction()
     }
 
-    // MARK: - Zustand
+    // MARK: - State
 
     private func setMode(_ newMode: Mode) {
         guard newMode != mode else { return }
@@ -91,8 +91,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         apply()
 
         if newMode == .expanded {
-            // Nach dem Aufklappen kurz warten, bis macOS die Symbole gesetzt hat,
-            // dann die Bereiche aus den Positionen ablesen.
+            // After expanding, wait until macOS has laid out the icons,
+            // then read the sections from their positions.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
                 guard let self, self.mode == .expanded else { return }
                 self.refreshSections(includeAlwaysHidden: false)
@@ -100,7 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// Setzt die Einschränkung passend zum Modus.
+    /// Applies the restriction that matches the current mode.
     private func apply() {
         let wanted: Set<Section>
         switch mode {
@@ -113,7 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let toHide = Settings.bundles(in: wanted).intersection(running)
 
         if toHide.isEmpty {
-            // Ohne aktive Einschränkung funktioniert auch der Klick auf die Uhr.
+            // Without an active restriction, clicking the clock works too.
             bridge.releaseRestriction()
         } else {
             var allowed = running.subtracting(toHide)
@@ -123,8 +123,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 bridge.releaseRestriction()
                 if !didShowFailure {
                     didShowFailure = true
-                    showAlert("Ausblenden fehlgeschlagen",
-                              "Die macOS-Funktion hat einen Fehler gemeldet. Details stehen in der Konsole.")
+                    showAlert(L("Hiding Failed"),
+                              L("The macOS feature reported an error. See Console for details."))
                 }
             }
         }
@@ -143,7 +143,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let divider, let button = divider.button else { return }
         switch mode {
         case .collapsed:
-            // Bleibt in der Leiste (Position merken), ist aber 0 pt breit.
+            // Stays in the bar (keeps its position) but is 0 pt wide.
             divider.length = 0
             button.attributedTitle = NSAttributedString(string: "")
         case .expanded, .arranging:
@@ -156,11 +156,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func environmentChanged(_ notification: Notification) {
-        // Neue Apps müssen in die Liste der erlaubten Apps.
+        // New apps have to be added to the allow list.
         if mode != .arranging { apply() }
     }
 
-    // MARK: - Anordnen per Drag & Drop
+    // MARK: - Arranging via drag & drop
 
     private func startArranging(sticky: Bool) {
         guard MenuBarScanner.isTrusted else {
@@ -175,7 +175,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func finishArranging() {
         guard mode == .arranging, !finishingArrange else { return }
         finishingArrange = true
-        // Jetzt sind alle Symbole sichtbar: alle Bereiche neu ablesen.
+        // All icons are visible now: re-read every section.
         refreshSections(includeAlwaysHidden: true) { [weak self] in
             guard let self else { return }
             self.finishingArrange = false
@@ -185,7 +185,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// Liest die Positionen und ordnet jede App einem Bereich zu.
+    /// Reads the icon positions and assigns each app to a section.
     private func refreshSections(includeAlwaysHidden: Bool, completion: (() -> Void)? = nil) {
         guard MenuBarScanner.isTrusted else { completion?(); return }
 
@@ -206,7 +206,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func classify(_ items: [MenuBarItem], includeAlwaysHidden: Bool) {
         let own = items.filter { $0.pid == ownPID }
 
-        // Eigene Symbole finden: über die Kennung, sonst nach Lage (Trenner liegt links).
+        // Find our own items: by identifier, otherwise by position (divider is on the left).
         let chevronX: CGFloat
         let dividerX: CGFloat
         if let c = own.first(where: { $0.identifier == Self.chevronID }),
@@ -218,14 +218,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             dividerX = sorted.first!.frame.midX
             chevronX = sorted.last!.frame.midX
         } else {
-            NSLog("MenuHide: eigene Symbole nicht gefunden (%d)", own.count)
+            NSLog("MenuHide: own status items not found (%d)", own.count)
             return
         }
 
         let left = min(chevronX, dividerX)
         let right = max(chevronX, dividerX)
 
-        // Pro App zählt das am weitesten links liegende Symbol.
+        // Per app, the leftmost icon counts.
         var positions: [String: CGFloat] = [:]
         for item in items where item.pid != ownPID && item.frame.width > 0 {
             guard let id = item.bundleID, !id.hasPrefix("com.apple.") else { continue }
@@ -234,7 +234,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         var sections = Settings.sections
         for (id, x) in positions {
-            // Im normalen Modus sind „Immer versteckt“-Apps unsichtbar, ihre Position ist unbekannt.
+            // In normal mode, Always Hidden apps are invisible, so their position is unknown.
             if !includeAlwaysHidden && sections[id] == .alwaysHidden { continue }
             if x < left {
                 sections[id] = .alwaysHidden
@@ -247,7 +247,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Settings.sections = sections
     }
 
-    // MARK: - Automatik
+    // MARK: - Automation
 
     @objc private func tick() {
         guard !ownMenuOpen, !finishingArrange else { return }
@@ -255,7 +255,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let pointerInBar = pointerInStatusArea()
         let commandDown = NSEvent.modifierFlags.contains(.command)
 
-        // ⌘ in der Menüleiste gedrückt: alles zeigen, damit man ziehen kann.
+        // ⌘ held in the menu bar: show everything so icons can be dragged.
         if commandDown && pointerInBar && mode != .arranging && MenuBarScanner.isTrusted {
             startArranging(sticky: false)
             return
@@ -290,7 +290,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         guard mode == .expanded, Settings.autoHideDelay > 0, !pointerInBar else { return }
 
-        // Solange ein Menü oder Popover einer versteckten App offen ist, nicht einklappen.
+        // Don't collapse while a hidden app has a menu or popover open.
         if hiddenAppHasOpenMenu() {
             lastActivity = now
             return
@@ -301,7 +301,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// Zeiger in der rechten Hälfte der Menüleiste (dort, wo die Symbole sind)?
+    /// Is the pointer in the right half of the menu bar (where the icons are)?
     private func pointerInStatusArea() -> Bool {
         let p = NSEvent.mouseLocation
         guard let screen = NSScreen.screens.first(where: {
@@ -312,7 +312,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return p.y >= screen.frame.maxY - barHeight && p.x >= screen.frame.midX
     }
 
-    /// Hat eine versteckte App gerade ein Menü/Popover offen?
+    /// Does a hidden app currently have a menu or popover open?
     private func hiddenAppHasOpenMenu() -> Bool {
         let hidden = Settings.bundles(in: [.hidden])
         let pids = Set(NSWorkspace.shared.runningApplications
@@ -331,7 +331,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    // MARK: - Klicks
+    // MARK: - Clicks
 
     @objc private func statusItemClicked(_ sender: NSStatusBarButton) {
         guard let event = NSApp.currentEvent else { return }
@@ -341,7 +341,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         if sender === divider.button {
-            // Trenner anklicken: Anordnen-Modus an/aus
+            // Clicking the divider toggles arrange mode
             if mode == .arranging { finishArranging() } else { startArranging(sticky: true) }
             return
         }
@@ -351,50 +351,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             finishArranging()
         case .expanded:
             setMode(.collapsed)
-            ignoreHoverUntilExit = true   // nicht sofort per Hover wieder aufklappen
+            ignoreHoverUntilExit = true   // don't re-expand on hover right away
         case .collapsed:
             setMode(.expanded)
         }
     }
 
-    // MARK: - Menü
+    // MARK: - Menu
 
     private func showMenu(from item: NSStatusItem) {
         let menu = NSMenu()
         menu.delegate = self
 
         if !MenuBarScanner.isTrusted {
-            let access = NSMenuItem(title: "⚠︎ Bedienungshilfen freigeben …",
+            let access = NSMenuItem(title: L("⚠︎ Grant Accessibility Access…"),
                                     action: #selector(openAccessibility), keyEquivalent: "")
             access.target = self
             menu.addItem(access)
             menu.addItem(.separator())
         }
 
-        let arrange = NSMenuItem(title: mode == .arranging ? "Anordnen beenden" : "Alle Symbole zum Anordnen zeigen",
+        let arrange = NSMenuItem(title: mode == .arranging ? L("Finish Arranging") : L("Show All Icons to Arrange"),
                                  action: #selector(toggleArrangeFromMenu), keyEquivalent: "")
         arrange.target = self
         menu.addItem(arrange)
 
-        let hint = NSMenuItem(title: "Tipp: ⌘ halten und Symbole ziehen", action: nil, keyEquivalent: "")
+        let hint = NSMenuItem(title: L("Tip: Hold ⌘ and drag icons"), action: nil, keyEquivalent: "")
         hint.isEnabled = false
         menu.addItem(hint)
 
-        let assign = NSMenuItem(title: "Zuordnung", action: nil, keyEquivalent: "")
+        let assign = NSMenuItem(title: L("Sections"), action: nil, keyEquivalent: "")
         assign.submenu = assignmentMenu()
         menu.addItem(assign)
 
         menu.addItem(.separator())
 
-        let hover = NSMenuItem(title: "Beim Darüberfahren einblenden", action: #selector(toggleHover), keyEquivalent: "")
+        let hover = NSMenuItem(title: L("Expand on Hover"), action: #selector(toggleHover), keyEquivalent: "")
         hover.target = self
         hover.state = Settings.expandOnHover ? .on : .off
         menu.addItem(hover)
 
-        let autoHide = NSMenuItem(title: "Automatisch verstecken", action: nil, keyEquivalent: "")
+        let autoHide = NSMenuItem(title: L("Auto-Collapse"), action: nil, keyEquivalent: "")
         let autoHideMenu = NSMenu()
         for seconds in [0.0, 2, 3, 5, 10, 30] {
-            let title = seconds == 0 ? "Aus" : "Nach \(Int(seconds)) Sekunden"
+            let title = seconds == 0 ? L("Off") : String(format: L("After %d Seconds"), Int(seconds))
             let entry = NSMenuItem(title: title, action: #selector(setAutoHide(_:)), keyEquivalent: "")
             entry.target = self
             entry.representedObject = seconds
@@ -406,23 +406,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        let login = NSMenuItem(title: "Beim Anmelden starten", action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
+        let login = NSMenuItem(title: L("Launch at Login"), action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
         login.target = self
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
 
-        let diagnose = NSMenuItem(title: "Diagnose kopieren", action: #selector(copyDiagnostics), keyEquivalent: "")
+        let language = NSMenuItem(title: L("Language"), action: nil, keyEquivalent: "")
+        let languageMenu = NSMenu()
+        for option in AppLanguage.allCases {
+            let entry = NSMenuItem(title: option.title, action: #selector(setLanguage(_:)), keyEquivalent: "")
+            entry.target = self
+            entry.representedObject = option.rawValue
+            entry.state = option == AppLanguage.current ? .on : .off
+            languageMenu.addItem(entry)
+        }
+        language.submenu = languageMenu
+        menu.addItem(language)
+
+        let diagnose = NSMenuItem(title: L("Copy Diagnostics"), action: #selector(copyDiagnostics), keyEquivalent: "")
         diagnose.target = self
         menu.addItem(diagnose)
 
-        menu.addItem(withTitle: "MenuHide beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: L("Quit MenuHide"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
         item.menu = menu
         item.button?.performClick(nil)
         item.menu = nil
     }
 
-    /// Untermenü: jede App mit Auswahl Sichtbar / Versteckt / Immer versteckt.
+    /// Submenu: every app with a choice of Visible / Hidden / Always Hidden.
     private func assignmentMenu() -> NSMenu {
         let menu = NSMenu()
         let sections = Settings.sections
@@ -437,7 +449,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             entries.append((app.localizedName ?? id, id, app.icon))
         }
         for id in Set(sections.keys).subtracting(listed) {
-            entries.append(("\(id) (nicht aktiv)", id, nil))
+            entries.append((String(format: L("%@ (not running)"), id), id, nil))
         }
         entries.sort { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
 
@@ -510,15 +522,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    @objc private func setLanguage(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let option = AppLanguage(rawValue: raw), option != AppLanguage.current else { return }
+        AppLanguage.current = option
+
+        let alert = NSAlert()
+        alert.messageText = L("Restart MenuHide to change the language?")
+        alert.addButton(withTitle: L("Restart Now"))
+        alert.addButton(withTitle: L("Later"))
+        NSApp.activate()
+        if alert.runModal() == .alertFirstButtonReturn { relaunch() }
+    }
+
+    private func relaunch() {
+        let config = NSWorkspace.OpenConfiguration()
+        config.createsNewApplicationInstance = true
+        bridge.releaseRestriction()
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config) { _, _ in
+            DispatchQueue.main.async { NSApp.terminate(nil) }
+        }
+    }
+
     @objc private func copyDiagnostics() {
-        var lines = ["MenuHide – Modus: \(mode), Bedienungshilfen: \(MenuBarScanner.isTrusted)", "", "Letzter Scan:"]
+        var lines = ["MenuHide – mode: \(mode), accessibility: \(MenuBarScanner.isTrusted)", "", "Last scan:"]
         for item in lastScan.sorted(by: { $0.frame.minX < $1.frame.minX }) {
             let name = item.pid == ownPID ? "★ MenuHide" : (item.bundleID ?? "pid \(item.pid)")
             lines.append(String(format: "x=%6.0f  b=%4.0f  %@  %@", item.frame.minX, item.frame.width,
                                 name, item.identifier ?? ""))
         }
         lines.append("")
-        lines.append("Zuordnung:")
+        lines.append("Sections:")
         for (id, section) in Settings.sections.sorted(by: { $0.key < $1.key }) {
             lines.append("\(section.title): \(id)")
         }
@@ -526,30 +560,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string)
     }
 
-    // MARK: - Hilfsfunktionen
+    // MARK: - Helpers
 
     private func askForAccessibility() {
         let alert = NSAlert()
-        alert.messageText = "Bedienungshilfen-Zugriff nötig"
-        alert.informativeText = "Damit MenuHide sieht, wo du die Symbole hingezogen hast, braucht es Zugriff unter Datenschutz & Sicherheit → Bedienungshilfen."
-        alert.addButton(withTitle: "Einstellungen öffnen")
-        alert.addButton(withTitle: "Abbrechen")
+        alert.messageText = L("Accessibility Access Required")
+        alert.informativeText = L("To see where you dragged the icons, MenuHide needs access under Privacy & Security → Accessibility.")
+        alert.addButton(withTitle: L("Open Settings"))
+        alert.addButton(withTitle: L("Cancel"))
         NSApp.activate()
         if alert.runModal() == .alertFirstButtonReturn { openAccessibility() }
     }
 
-    /// macOS 27 erkennt die App nur in einem „Programme“-Ordner.
-    /// Liegt sie woanders (z. B. beim Start aus Xcode), anbieten, sie zu kopieren.
+    /// macOS 27 only recognizes the app inside an Applications folder.
+    /// If it runs from somewhere else (e.g. from Xcode), offer to copy it there.
     private func moveToApplicationsIfNeeded() -> Bool {
         let path = Bundle.main.bundlePath
         let userApps = NSHomeDirectory() + "/Applications/"
         if path.hasPrefix("/Applications/") || path.hasPrefix(userApps) { return false }
 
         let alert = NSAlert()
-        alert.messageText = "MenuHide nach „Programme“ kopieren?"
-        alert.informativeText = "macOS erkennt MenuHide nur im Ordner „Programme“. Von hier aus würde es seine eigenen Symbole mit verstecken."
-        alert.addButton(withTitle: "Kopieren und neu starten")
-        alert.addButton(withTitle: "Trotzdem hier starten")
+        alert.messageText = L("Copy MenuHide to Applications?")
+        alert.informativeText = L("macOS only recognizes MenuHide in the Applications folder. Running from here, it would hide its own icons too.")
+        alert.addButton(withTitle: L("Copy and Relaunch"))
+        alert.addButton(withTitle: L("Run From Here Anyway"))
         NSApp.activate()
         guard alert.runModal() == .alertFirstButtonReturn else { return false }
 

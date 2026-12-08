@@ -12,6 +12,7 @@
 		A10000000000000000000017 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000016 /* AppDelegate.swift */; };
 		A1000000000000000000001A /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000018 /* Settings.swift */; };
 		A1000000000000000000001B /* MenuBarScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000019 /* MenuBarScanner.swift */; };
+		A1000000000000000000001F /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001C /* Localizable.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -23,6 +24,8 @@
 		A10000000000000000000016 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		A10000000000000000000018 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		A10000000000000000000019 /* MenuBarScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarScanner.swift; sourceTree = "<group>"; };
+		A1000000000000000000001D /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A1000000000000000000001E /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -62,6 +65,7 @@
 				A10000000000000000000007 /* MenuBarBridge.h */,
 				A10000000000000000000008 /* MenuBarBridge.m */,
 				A10000000000000000000009 /* MenuHide-Bridging-Header.h */,
+				A1000000000000000000001C /* Localizable.strings */,
 			);
 			path = MenuHide;
 			sourceTree = "<group>";
@@ -103,11 +107,11 @@
 			};
 			buildConfigurationList = A10000000000000000000010 /* Build configuration list for PBXProject "MenuHide" */;
 			compatibilityVersion = "Xcode 14.0";
-			developmentRegion = de;
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				de,
 				en,
+				de,
 				Base,
 			);
 			mainGroup = A10000000000000000000002;
@@ -125,6 +129,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1000000000000000000001F /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -144,6 +149,18 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		A1000000000000000000001C /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A1000000000000000000001D /* en */,
+				A1000000000000000000001E /* de */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		A10000000000000000000012 /* Debug */ = {
@@ -202,7 +219,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.3;
+				MARKETING_VERSION = 0.4;
 				PRODUCT_BUNDLE_IDENTIFIER = de.luca.menuhide;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "MenuHide/MenuHide-Bridging-Header.h";
@@ -228,7 +245,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.3;
+				MARKETING_VERSION = 0.4;
 				PRODUCT_BUNDLE_IDENTIFIER = de.luca.menuhide;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "MenuHide/MenuHide-Bridging-Header.h";
