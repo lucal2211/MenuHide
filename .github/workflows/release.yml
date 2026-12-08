@@ -1,7 +1,8 @@
 name: Release
 
 # Builds a universal, ad-hoc signed MenuHide.app and attaches MenuHide-<version>.dmg
-# to a GitHub release. Runs when a tag like v1.0 is pushed, or manually.
+# to a GitHub release. Runs when a tag like v1.0 is pushed, or manually
+# (Actions → Release → Run workflow), which tags the current commit.
 # Release notes come from .github/release-notes/<tag>.md if that file exists.
 on:
   push:
@@ -26,8 +27,6 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.TAG }}
 
       - name: Select newest Xcode
         run: |
@@ -61,5 +60,5 @@ jobs:
             gh release upload "$TAG" "$DMG" --clobber
             gh release edit "$TAG" --notes-file notes.md
           else
-            gh release create "$TAG" "$DMG" --title "$APP ${TAG#v}" --notes-file notes.md
+            gh release create "$TAG" "$DMG" --target "$GITHUB_SHA" --title "$APP ${TAG#v}" --notes-file notes.md
           fi
