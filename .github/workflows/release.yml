@@ -1,10 +1,11 @@
 name: Release
 
 # Builds a universal, ad-hoc signed MenuHide.app and attaches MenuHide-<version>.dmg
-# to the GitHub release. Runs when a release is published, or manually.
+# to a GitHub release. Runs when a tag like v1.0 is pushed, or manually.
+# Release notes come from .github/release-notes/<tag>.md if that file exists.
 on:
-  release:
-    types: [published]
+  push:
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
@@ -21,7 +22,7 @@ jobs:
   build:
     runs-on: macos-26
     env:
-      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      TAG: ${{ inputs.tag || github.ref_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -50,12 +51,15 @@ jobs:
           hdiutil create -volname "$APP" -srcfolder dmg -ov -format UDZO "$APP-$VERSION.dmg"
           echo "DMG=$APP-$VERSION.dmg" >> "$GITHUB_ENV"
 
-      - name: Upload to release
+      - name: Publish release
         run: |
-          gh release upload "$TAG" "$DMG" --clobber
           SHA=$(shasum -a 256 "$DMG" | cut -d' ' -f1)
-          gh release view "$TAG" --json body -q .body > notes.md
-          if ! grep -q "SHA-256" notes.md; then
-            printf '\n\nSHA-256 (DMG): `%s`\n' "$SHA" >> notes.md
+          NOTES=".github/release-notes/$TAG.md"
+          if [ -f "$NOTES" ]; then cp "$NOTES" notes.md; else echo "Release $TAG" > notes.md; fi
+          printf '\n\nSHA-256 (DMG): `%s`\n' "$SHA" >> notes.md
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$DMG" --clobber
             gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" "$DMG" --title "$APP ${TAG#v}" --notes-file notes.md
           fi
