@@ -1,3 +1,5 @@
+<p align="center"><img src="Design/AppIcon.svg" width="160" alt="MenuHide icon"></p>
+
 # MenuHide
 
 A small Mac app that hides menu bar icons behind a chevron. Built for **macOS 27 Golden Gate**, where classic tools like Ice or older Bartender versions no longer work.
