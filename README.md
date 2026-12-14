@@ -12,7 +12,7 @@ A small Mac app that hides menu bar icons behind a chevron. Built for **macOS 27
 ## Features
 
 - **Three sections:** Visible, Hidden, Always Hidden
-- **Drag & drop:** hold ⌘ in the menu bar, drag icons between the dividers, release
+- **Drag & drop:** hold ⌘ in the menu bar, drag icons between the dividers (the ⦙ divider only shows up while arranging), release
 - **Expand on hover** when the pointer rests on the right side of the menu bar
 - **Auto-collapse** after a configurable delay (Off / 2 / 3 / 5 / 10 / 30 s), but not while a hidden app has a menu open
 - Assign sections from the right-click menu as well
@@ -37,7 +37,7 @@ A small Mac app that hides menu bar icons behind a chevron. Built for **macOS 27
 |---|---|
 | Click ‹ | Expand / collapse |
 | Hold ⌘ in the menu bar | Show all icons, drag them between sections |
-| Click ⦙ | Toggle arrange mode |
+| Click ⦙ (only shown while arranging) | Finish arranging |
 | Right-click | Menu: sections, automation, language, launch at login, diagnostics |
 
 ## Building

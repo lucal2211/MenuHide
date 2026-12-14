@@ -142,16 +142,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         guard let divider, let button = divider.button else { return }
         switch mode {
-        case .collapsed:
-            // Stays in the bar (keeps its position) but is 0 pt wide.
+        case .collapsed, .expanded:
+            // The divider only matters while arranging. Otherwise it stays in the bar
+            // (keeps its position) but is 0 pt wide, so it never shows up on hover.
             divider.length = 0
             button.attributedTitle = NSAttributedString(string: "")
-        case .expanded, .arranging:
+        case .arranging:
             divider.length = Self.dividerWidth
-            let color: NSColor = mode == .arranging ? .controlAccentColor : .tertiaryLabelColor
             button.attributedTitle = NSAttributedString(
                 string: "⦙",
-                attributes: [.foregroundColor: color, .font: NSFont.systemFont(ofSize: 14, weight: .bold)])
+                attributes: [.foregroundColor: NSColor.controlAccentColor,
+                             .font: NSFont.systemFont(ofSize: 14, weight: .bold)])
         }
     }
 
