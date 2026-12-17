@@ -1,2 +1,16 @@
 /* English is the development language: the keys in the code are the English texts,
    so no translations are needed here. This file marks English as a supported language. */
+"MenuHide has no access to the menu bar app list." = "MenuHide has no access to the menu bar app list.";
+"The menu bar app list couldn't be read." = "The menu bar app list couldn't be read.";
+"The menu bar app list couldn't be saved." = "The menu bar app list couldn't be saved.";
+"One More Step for macOS 27.4" = "One More Step for macOS 27.4";
+"macOS 27.4 no longer lets apps hide menu bar icons directly. MenuHide now switches apps off the way System Settings → Menu Bar does. For that it needs access to one file: in the next window, select “group.com.apple.controlcenter.plist” and click Grant Access." = "macOS 27.4 no longer lets apps hide menu bar icons directly. MenuHide now switches apps off the way System Settings → Menu Bar does. For that it needs access to one file: in the next window, select “group.com.apple.controlcenter.plist” and click Grant Access.";
+"Continue" = "Continue";
+"⚠︎ Grant Access to the Menu Bar App List…" = "⚠︎ Grant Access to the Menu Bar App List…";
+"Hiding: Direct" = "Hiding: Direct";
+"Hiding: Menu Bar Settings (macOS 27.4)" = "Hiding: Menu Bar Settings (macOS 27.4)";
+"Hiding: Needs Access" = "Hiding: Needs Access";
+"Hiding: Checking…" = "Hiding: Checking…";
+"Grant Access to the Menu Bar App List" = "Grant Access to the Menu Bar App List";
+"Select “group.com.apple.controlcenter.plist” and click Grant Access. MenuHide gets access to this one file only." = "Select “group.com.apple.controlcenter.plist” and click Grant Access. MenuHide gets access to this one file only.";
+"Grant Access" = "Grant Access";

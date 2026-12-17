@@ -33,6 +33,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var didShowFailure = false
     private var lastScan: [MenuBarItem] = []
 
+    /// How icons are hidden. macOS 27.0–27.3 accept the Assessment Mode restriction ("full");
+    /// 27.4 refuses it, so MenuHide switches apps off in the menu bar app list instead ("native").
+    private enum Method { case detecting, full, native, needsAccess }
+    private var method: Method = .detecting
+    private var agentRestart: DispatchWorkItem?
+
     // MARK: - Launch / Quit
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -74,11 +80,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                          selector: #selector(tick), userInfo: nil, repeats: true)
         pollTimer?.tolerance = 0.05
 
+        detectMethod()
+    }
+
+    /// Tries the full method once with every running app allowed (changes nothing on screen).
+    private func detectMethod() {
+        let running = NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier)
+        let started = bridge.isAvailable && bridge.restrict(allowing: running) { [weak self] accepted in
+            self?.methodDetected(accepted ? .full : (AppListAccess.hasBookmark ? .native : .needsAccess))
+        }
+        if !started {
+            methodDetected(AppListAccess.hasBookmark ? .native : .needsAccess)
+        } else {
+            // Older macOS versions may not call back at all; no error means it works
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.methodDetected(.full) }
+        }
+    }
+
+    private func methodDetected(_ detected: Method) {
+        guard method == .detecting else { return }
+        bridge.releaseRestriction()
+        method = detected
+        NSLog("MenuHide: hiding method %@", String(describing: detected))
+        if detected == .needsAccess {
+            askForAppListAccess()
+        }
+        mode = .expanded   // force a real change below
         setMode(.collapsed)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         bridge.releaseRestriction()
+        // Native: switch the apps MenuHide hid back on, so quitting shows every icon again
+        if method == .native, (try? NativeHider.apply(hidden: [])).map({ !$0.isEmpty }) == true {
+            Self.restartMenuBarAgent()
+        }
     }
 
     // MARK: - State
@@ -109,6 +145,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .arranging: wanted = []
         }
 
+        switch method {
+        case .detecting, .needsAccess:
+            updateAppearance()
+            return
+        case .native:
+            applyNative(Settings.bundles(in: wanted))
+            updateAppearance()
+            return
+        case .full:
+            break
+        }
+
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
         let toHide = Settings.bundles(in: wanted).intersection(running)
 
@@ -119,7 +167,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             var allowed = running.subtracting(toHide)
             if let own = Bundle.main.bundleIdentifier { allowed.insert(own) }
 
-            if !bridge.restrict(allowing: allowed.sorted()) {
+            if !bridge.restrict(allowing: allowed.sorted(), completion: nil) {
                 bridge.releaseRestriction()
                 if !didShowFailure {
                     didShowFailure = true
@@ -129,6 +177,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         updateAppearance()
+    }
+
+    /// Native method: switch apps off in the menu bar app list. MenuBarAgent only reads that
+    /// list when it starts, so it is restarted after a change (the icons blink once).
+    private func applyNative(_ toHide: Set<String>) {
+        do {
+            let changed = try NativeHider.apply(hidden: toHide)
+            if !changed.isEmpty { scheduleAgentRestart() }
+        } catch {
+            NSLog("MenuHide: native hiding failed: %@", error.localizedDescription)
+            if !didShowFailure {
+                didShowFailure = true
+                showAlert(L("Hiding Failed"), error.localizedDescription)
+            }
+        }
+    }
+
+    private func scheduleAgentRestart() {
+        agentRestart?.cancel()
+        let work = DispatchWorkItem { Self.restartMenuBarAgent() }
+        agentRestart = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: work)
+    }
+
+    static func restartMenuBarAgent() {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
+        process.arguments = ["MenuBarAgent"]
+        try? process.run()
+        process.waitUntilExit()
+    }
+
+    private func askForAppListAccess() {
+        let alert = NSAlert()
+        alert.messageText = L("One More Step for macOS 27.4")
+        alert.informativeText = L("macOS 27.4 no longer lets apps hide menu bar icons directly. MenuHide now switches apps off the way System Settings → Menu Bar does. For that it needs access to one file: in the next window, select “group.com.apple.controlcenter.plist” and click Grant Access.")
+        alert.addButton(withTitle: L("Continue"))
+        alert.addButton(withTitle: L("Later"))
+        NSApp.activate()
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        if AppListAccess.requestAccess() {
+            method = .native
+            apply()
+        }
+    }
+
+    @objc private func grantAppListAccess() {
+        if AppListAccess.requestAccess() {
+            method = .native
+            apply()
+        }
     }
 
     private func updateAppearance() {
@@ -277,7 +376,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         if pointerInBar {
             lastActivity = now
-            if mode == .collapsed && Settings.expandOnHover && !ignoreHoverUntilExit {
+            if mode == .collapsed && Settings.expandOnHover && !ignoreHoverUntilExit && method != .native {
                 if let start = hoverStart {
                     if now.timeIntervalSince(start) >= Settings.hoverDelay { setMode(.expanded) }
                 } else {
@@ -297,7 +396,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
 
-        if now.timeIntervalSince(lastActivity) >= Settings.autoHideDelay {
+        // Native hiding blinks the menu bar, so give the user more time before collapsing
+        let delay = method == .native ? max(Settings.autoHideDelay, 10) : Settings.autoHideDelay
+        if now.timeIntervalSince(lastActivity) >= delay {
             setMode(.collapsed)
         }
     }
@@ -364,6 +465,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
 
+        if method == .needsAccess {
+            let access = NSMenuItem(title: L("⚠︎ Grant Access to the Menu Bar App List…"),
+                                    action: #selector(grantAppListAccess), keyEquivalent: "")
+            access.target = self
+            menu.addItem(access)
+        }
         if !MenuBarScanner.isTrusted {
             let access = NSMenuItem(title: L("⚠︎ Grant Accessibility Access…"),
                                     action: #selector(openAccessibility), keyEquivalent: "")
@@ -423,6 +530,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         language.submenu = languageMenu
         menu.addItem(language)
+
+        let methodTitle: String
+        switch method {
+        case .full: methodTitle = L("Hiding: Direct")
+        case .native: methodTitle = L("Hiding: Menu Bar Settings (macOS 27.4)")
+        case .needsAccess: methodTitle = L("Hiding: Needs Access")
+        case .detecting: methodTitle = L("Hiding: Checking…")
+        }
+        let methodItem = NSMenuItem(title: methodTitle, action: nil, keyEquivalent: "")
+        methodItem.isEnabled = false
+        menu.addItem(methodItem)
 
         let diagnose = NSMenuItem(title: L("Copy Diagnostics"), action: #selector(copyDiagnostics), keyEquivalent: "")
         diagnose.target = self
@@ -540,13 +658,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let config = NSWorkspace.OpenConfiguration()
         config.createsNewApplicationInstance = true
         bridge.releaseRestriction()
+        if method == .native { _ = try? NativeHider.apply(hidden: []) }
         NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config) { _, _ in
             DispatchQueue.main.async { NSApp.terminate(nil) }
         }
     }
 
     @objc private func copyDiagnostics() {
-        var lines = ["MenuHide – mode: \(mode), accessibility: \(MenuBarScanner.isTrusted)", "", "Last scan:"]
+        var lines = ["MenuHide – mode: \(mode), method: \(method), accessibility: \(MenuBarScanner.isTrusted), app list access: \(AppListAccess.hasBookmark)",
+                     "macOS \(ProcessInfo.processInfo.operatingSystemVersionString)", "", "Last scan:"]
         for item in lastScan.sorted(by: { $0.frame.minX < $1.frame.minX }) {
             let name = item.pid == ownPID ? "★ MenuHide" : (item.bundleID ?? "pid \(item.pid)")
             lines.append(String(format: "x=%6.0f  b=%4.0f  %@  %@", item.frame.minX, item.frame.width,

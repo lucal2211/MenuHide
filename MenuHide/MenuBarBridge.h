@@ -12,8 +12,11 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) BOOL isAvailable;
 
 /// Only these apps stay visible. NO if the API is missing or throws.
+/// The completion runs on the main queue and tells whether macOS accepted the restriction
+/// (macOS 27.4 refuses it for apps without Apple's entitlement).
 - (BOOL)restrictToBundleIdentifiers:(NSArray<NSString *> *)bundleIdentifiers
-    NS_SWIFT_NAME(restrict(allowing:));
+                         completion:(nullable void (^)(BOOL accepted))completion
+    NS_SWIFT_NAME(restrict(allowing:completion:));
 
 /// Lifts the restriction so all icons are shown again.
 - (void)releaseRestriction;

@@ -48,14 +48,23 @@ The app is only ad-hoc signed, so after every new build you have to remove and r
 
 ## How it works
 
-macOS 27 draws the whole menu bar as a single window, so the old trick of pushing icons off screen no longer works. Instead, MenuHide uses the private feature behind Assessment Mode (`MBAssessmentModeAssertion` from `MenuBarClientCore.framework`): the app passes a list of allowed apps and macOS hides all others. Icon positions are read through the Accessibility API (`AXExtrasMenuBar`).
+macOS 27 draws the whole menu bar as a single window, so the old trick of pushing icons off screen no longer works. MenuHide has two ways to hide icons and picks the one that works on your Mac at launch:
+
+| Method | macOS | How |
+|---|---|---|
+| **Direct** | 27.0–27.3 | The private feature behind Assessment Mode (`MBAssessmentModeAssertion` from `MenuBarClientCore.framework`): MenuHide passes a list of allowed apps and macOS hides all others. Instant. |
+| **Menu Bar Settings** | 27.4 and later | macOS 27.4 refuses that request from apps without Apple's entitlement. MenuHide then switches apps off the way *System Settings → Menu Bar → Allow in the Menu Bar* does: it sets `isAllowed` in Control Center's list of tracked apps (`group.com.apple.controlcenter.plist`) and restarts `MenuBarAgent`, which reads the list at launch. The icons blink once. |
+
+The Menu Bar Settings method needs access to that one file. macOS protects it, so on first launch MenuHide asks you to select it in an open panel; the choice is kept as a security-scoped bookmark. MenuHide only ever switches back on what it switched off itself, and switches everything back on when you quit it.
+
+Icon positions are read through the Accessibility API (`AXExtrasMenuBar`).
 
 ## Limitations
 
-- Uses a **private Apple API**. A macOS update may change it; MenuHide then reports the problem instead of crashing.
+- Uses **private Apple behavior**. A macOS update may change it; MenuHide then reports the problem instead of crashing.
 - Hiding works per **app**, not per icon. If an app has several icons, the leftmost one decides.
-- While anything is hidden, clicking the clock does not open Notification Center, and Now Playing as well as the microphone/camera indicators are hidden.
-- Icons of processes without a bundle ID are always hidden while a restriction is active.
+- With the Menu Bar Settings method (macOS 27.4), every change restarts the menu bar's icons, so Hidden opens on click instead of hover and collapses after at least 10 seconds. Apps that System Settings doesn't list can't be hidden this way.
+- With the Direct method, clicking the clock does not open Notification Center while anything is hidden, and Now Playing as well as the microphone/camera indicators are hidden.
 - Apple's own items (clock, Wi-Fi, battery …) always stay visible. Hide those in *System Settings → Menu Bar*.
 
 ## License

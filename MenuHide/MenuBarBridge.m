@@ -33,7 +33,8 @@
         && [_assertionClass instancesRespondToSelector:@selector(invalidate)];
 }
 
-- (BOOL)restrictToBundleIdentifiers:(NSArray<NSString *> *)bundleIdentifiers {
+- (BOOL)restrictToBundleIdentifiers:(NSArray<NSString *> *)bundleIdentifiers
+                         completion:(void (^)(BOOL accepted))completion {
     if (!self.isAvailable) {
         return NO;
     }
@@ -56,7 +57,12 @@
         [self releaseRestriction];
 
         id assertion = [[_assertionClass alloc] init];
-        [assertion activateWithConfiguration:configuration completionHandler:^{}];
+        [assertion activateWithConfiguration:configuration completionHandler:^(id result) {
+            // The handler gets an NSError when macOS refuses the restriction
+            BOOL accepted = ![result isKindOfClass:[NSError class]];
+            if (!accepted) { NSLog(@"MenuHide: restriction refused: %@", result); }
+            if (completion) { dispatch_async(dispatch_get_main_queue(), ^{ completion(accepted); }); }
+        }];
         _assertion = assertion;
         return YES;
     } @catch (NSException *exception) {

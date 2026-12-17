@@ -33,3 +33,17 @@
 "Visible" = "Sichtbar";
 "macOS only recognizes MenuHide in the Applications folder. Running from here, it would hide its own icons too." = "macOS erkennt MenuHide nur im Ordner „Programme“. Von hier aus würde es seine eigenen Symbole mit verstecken.";
 "⚠︎ Grant Accessibility Access…" = "⚠︎ Bedienungshilfen freigeben …";
+"Grant Access to the Menu Bar App List" = "Zugriff auf die Menüleisten-App-Liste erlauben";
+"Select “group.com.apple.controlcenter.plist” and click Grant Access. MenuHide gets access to this one file only." = "Wähle „group.com.apple.controlcenter.plist“ und klicke auf „Zugriff erlauben“. MenuHide erhält nur Zugriff auf diese eine Datei.";
+"Grant Access" = "Zugriff erlauben";
+"MenuHide has no access to the menu bar app list." = "MenuHide hat keinen Zugriff auf die Menüleisten-App-Liste.";
+"The menu bar app list couldn't be read." = "Die Menüleisten-App-Liste konnte nicht gelesen werden.";
+"The menu bar app list couldn't be saved." = "Die Menüleisten-App-Liste konnte nicht gespeichert werden.";
+"One More Step for macOS 27.4" = "Noch ein Schritt für macOS 27.4";
+"macOS 27.4 no longer lets apps hide menu bar icons directly. MenuHide now switches apps off the way System Settings → Menu Bar does. For that it needs access to one file: in the next window, select “group.com.apple.controlcenter.plist” and click Grant Access." = "macOS 27.4 lässt Apps Menüleisten-Symbole nicht mehr direkt ausblenden. MenuHide schaltet Apps jetzt so ab wie Systemeinstellungen → Menüleiste. Dafür braucht es Zugriff auf eine Datei: Wähle im nächsten Fenster „group.com.apple.controlcenter.plist“ und klicke auf „Zugriff erlauben“.";
+"Continue" = "Weiter";
+"⚠︎ Grant Access to the Menu Bar App List…" = "⚠︎ Zugriff auf die Menüleisten-App-Liste erlauben …";
+"Hiding: Direct" = "Ausblenden: direkt";
+"Hiding: Menu Bar Settings (macOS 27.4)" = "Ausblenden: über Menüleisten-Einstellungen (macOS 27.4)";
+"Hiding: Needs Access" = "Ausblenden: Zugriff fehlt";
+"Hiding: Checking…" = "Ausblenden: wird geprüft …";
