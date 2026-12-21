@@ -62,3 +62,17 @@ jobs:
           else
             gh release create "$TAG" "$DMG" --target "$GITHUB_SHA" --title "$APP ${TAG#v}" --notes-file notes.md
           fi
+
+      - name: Update Homebrew cask
+        run: |
+          VERSION="${TAG#v}"
+          SHA=$(shasum -a 256 "$DMG" | cut -d' ' -f1)
+          git fetch origin main
+          git checkout -B main origin/main
+          sed -i '' -e "s/^  version \".*\"/  version \"$VERSION\"/" -e "s/^  sha256 \".*\"/  sha256 \"$SHA\"/" Casks/menuhide.rb
+          if git diff --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Update Homebrew cask to $VERSION"
+          git push origin main
+

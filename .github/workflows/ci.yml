@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+
+      - name: Shared updater matches EasyNotch's
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/lucal2211/EasyNotch/main/EasyNotch/Support/Updater.swift -o /tmp/Updater.swift
+          diff -q /tmp/Updater.swift MenuHide/Updater.swift || echo "::warning::MenuHide/Updater.swift differs from EasyNotch's copy"
+
+      - name: Build
+        run: |
+          xcodebuild -project MenuHide.xcodeproj -scheme MenuHide -configuration Release \
+            -derivedDataPath build build | tail -n 20

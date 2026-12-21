@@ -45,6 +45,43 @@ enum MenuBarScanner {
         return result
     }
 
+    /// Clicks a menu bar icon through Accessibility, which also works when it sits behind the notch.
+    /// Do not call on the main thread.
+    @discardableResult
+    static func press(pid: pid_t, frame target: CGRect) -> Bool {
+        let appElement = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(appElement, 0.5)
+        guard let bar = element(appElement, "AXExtrasMenuBar") else { return false }
+        let children = elements(bar, "AXChildren")
+        let match = children.min { a, b in
+            distance(frame(of: a), target) < distance(frame(of: b), target)
+        }
+        guard let match else { return false }
+        return AXUIElementPerformAction(match, kAXPressAction as CFString) == .success
+    }
+
+    private static func distance(_ frame: CGRect?, _ target: CGRect) -> CGFloat {
+        guard let frame else { return .greatestFiniteMagnitude }
+        return abs(frame.midX - target.midX) + abs(frame.midY - target.midY)
+    }
+
+    /// The horizontal range hidden by the camera housing, in global coordinates (nil without a notch).
+    static func notchRange() -> ClosedRange<CGFloat>? {
+        for screen in NSScreen.screens where screen.safeAreaInsets.top > 0 {
+            guard let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea else { continue }
+            let lower = screen.frame.minX + left.maxX
+            let upper = screen.frame.minX + right.minX
+            if upper > lower { return lower...upper }
+        }
+        return nil
+    }
+
+    /// Icons of other apps that are covered by the notch.
+    static func behindNotch(_ items: [MenuBarItem], ownPID: pid_t) -> [MenuBarItem] {
+        guard let range = notchRange() else { return [] }
+        return items.filter { $0.pid != ownPID && $0.frame.width > 0 && range.contains($0.frame.midX) }
+    }
+
     // MARK: AX helpers
 
     private static func copy(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {

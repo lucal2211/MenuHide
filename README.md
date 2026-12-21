@@ -16,6 +16,10 @@ A small Mac app that hides menu bar icons behind a chevron. Built for **macOS 27
 - **Expand on hover** when the pointer rests on the right side of the menu bar
 - **Auto-collapse** after a configurable delay (Off / 2 / 3 / 5 / 10 / 30 s), but not while a hidden app has a menu open
 - Assign sections from the right-click menu as well
+- **Keyboard shortcut** to show or hide the Hidden section (default ⌃⌥ M, changeable in the menu)
+- **Profiles:** save layouts ("Work", "Presentation") and switch between them; one can be used automatically while an external display or projector is connected
+- **Behind the Notch:** lists icons covered by the MacBook notch and opens their menu when you pick one
+- **Updates** from GitHub with one click (checksum verified)
 - Launch at login
 - **English and German**, follows the system language or can be switched in the menu
 
@@ -28,6 +32,7 @@ A small Mac app that hides menu bar icons behind a chevron. Built for **macOS 27
 ## Installation
 
 1. Download `MenuHide-x.y.dmg` from [Releases](../../releases), open it and drag `MenuHide.app` to **Applications**. The app must live there, otherwise macOS hides its own icons.
+   Or with [Homebrew](https://brew.sh): `brew tap lucal2211/menuhide https://github.com/lucal2211/MenuHide && brew install --cask menuhide`
 2. The app is not notarized. On first launch: right-click → **Open**, or click "Open Anyway" in *System Settings → Privacy & Security*.
 3. Allow MenuHide in *Privacy & Security → Accessibility*. This is how it sees where you dragged the icons.
 
@@ -38,7 +43,8 @@ A small Mac app that hides menu bar icons behind a chevron. Built for **macOS 27
 | Click ‹ | Expand / collapse |
 | Hold ⌘ in the menu bar | Show all icons, drag them between sections |
 | Click ⦙ (only shown while arranging) | Finish arranging |
-| Right-click | Menu: sections, automation, language, launch at login, diagnostics |
+| ⌃⌥ M | Expand / collapse |
+| Right-click | Menu: sections, profiles, icons behind the notch, automation, shortcut, language, launch at login, updates, diagnostics |
 
 ## Building
 

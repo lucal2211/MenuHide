@@ -47,3 +47,30 @@
 "Hiding: Menu Bar Settings (macOS 27.4)" = "Ausblenden: über Menüleisten-Einstellungen (macOS 27.4)";
 "Hiding: Needs Access" = "Ausblenden: Zugriff fehlt";
 "Hiding: Checking…" = "Ausblenden: wird geprüft …";
+
+/* 0.6 */
+"Behind the Notch (%d)" = "Hinter der Notch (%d)";
+"Keyboard Shortcut" = "Tastenkürzel";
+"Profiles" = "Profile";
+"Profile: %@" = "Profil: %@";
+"Profile: %@ (changed)" = "Profil: %@ (geändert)";
+"Save Current Layout as Profile…" = "Aktuelle Aufteilung als Profil sichern …";
+"Update “%@”" = "„%@“ aktualisieren";
+"With an External Display" = "Mit externem Bildschirm";
+"Don't Switch" = "Nicht wechseln";
+"Delete" = "Löschen";
+"Save Profile" = "Profil sichern";
+"Saves which apps are Visible, Hidden and Always Hidden right now." = "Sichert, welche Apps gerade sichtbar, versteckt und immer versteckt sind.";
+"e.g. Work, Presentation" = "z. B. Uni, Präsentation";
+"Save" = "Sichern";
+"Tip: Move rarely used icons to Hidden to make room." = "Tipp: Selten genutzte Symbole nach „Versteckt“ verschieben, um Platz zu schaffen.";
+"Update to %@…" = "Auf %@ aktualisieren …";
+"Checking for Updates…" = "Suche nach Updates …";
+"Installing Update…" = "Update wird installiert …";
+"Check for Updates (Up to Date)" = "Nach Updates suchen (aktuell)";
+"Check for Updates" = "Nach Updates suchen";
+"MenuHide Is Up to Date" = "MenuHide ist aktuell";
+"Version %@ is the newest." = "Version %@ ist die neueste.";
+"Update Check Failed" = "Update-Suche fehlgeschlagen";
+"MenuHide %@ Is Available" = "MenuHide %@ ist verfügbar";
+"Install and Relaunch" = "Installieren und neu starten";

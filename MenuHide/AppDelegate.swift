@@ -38,6 +38,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private enum Method { case detecting, full, native, needsAccess }
     private var method: Method = .detecting
     private var agentRestart: DispatchWorkItem?
+    private let hotKey = HotKey()
+    private let updater = Updater(repository: "lucal2211/MenuHide")
 
     // MARK: - Launch / Quit
 
@@ -75,6 +77,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                      NSWorkspace.didWakeNotification] {
             center.addObserver(self, selector: #selector(environmentChanged), name: name, object: nil)
         }
+
+        NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
+                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
+
+        hotKey.onPress = { [weak self] in self?.toggleFromHotKey() }
+        hotKey.register(Settings.hotKey)
+        if Settings.checkForUpdates { updater.startAutomaticChecks() }
 
         pollTimer = Timer.scheduledTimer(timeInterval: 0.1, target: self,
                                          selector: #selector(tick), userInfo: nil, repeats: true)
@@ -258,6 +267,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func environmentChanged(_ notification: Notification) {
         // New apps have to be added to the allow list.
         if mode != .arranging { apply() }
+    }
+
+    @objc private func screensChanged() {
+        if Profiles.displaysChanged(), mode != .arranging { apply() }
+    }
+
+    private func toggleFromHotKey() {
+        switch mode {
+        case .arranging: finishArranging()
+        case .expanded:
+            setMode(.collapsed)
+            ignoreHoverUntilExit = true
+        case .collapsed: setMode(.expanded)
+        }
     }
 
     // MARK: - Arranging via drag & drop
@@ -492,6 +515,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         assign.submenu = assignmentMenu()
         menu.addItem(assign)
 
+        let profiles = NSMenuItem(title: profileTitle, action: nil, keyEquivalent: "")
+        profiles.submenu = profilesMenu()
+        menu.addItem(profiles)
+
+        let covered = MenuBarScanner.behindNotch(lastScan, ownPID: ownPID)
+        if !covered.isEmpty {
+            let notch = NSMenuItem(title: String(format: L("Behind the Notch (%d)"), covered.count), action: nil, keyEquivalent: "")
+            notch.submenu = notchMenu(covered)
+            menu.addItem(notch)
+        }
+
         menu.addItem(.separator())
 
         let hover = NSMenuItem(title: L("Expand on Hover"), action: #selector(toggleHover), keyEquivalent: "")
@@ -511,6 +545,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         autoHide.submenu = autoHideMenu
         menu.addItem(autoHide)
+
+        let shortcut = NSMenuItem(title: L("Keyboard Shortcut"), action: nil, keyEquivalent: "")
+        let shortcutMenu = NSMenu()
+        for combo in HotKeyCombo.allCases {
+            let entry = NSMenuItem(title: combo.title, action: #selector(setHotKey(_:)), keyEquivalent: "")
+            entry.target = self
+            entry.representedObject = combo.rawValue
+            entry.state = Settings.hotKey == combo ? .on : .off
+            shortcutMenu.addItem(entry)
+        }
+        shortcut.submenu = shortcutMenu
+        menu.addItem(shortcut)
 
         menu.addItem(.separator())
 
@@ -541,6 +587,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let methodItem = NSMenuItem(title: methodTitle, action: nil, keyEquivalent: "")
         methodItem.isEnabled = false
         menu.addItem(methodItem)
+
+        menu.addItem(updateMenuItem())
 
         let diagnose = NSMenuItem(title: L("Copy Diagnostics"), action: #selector(copyDiagnostics), keyEquivalent: "")
         diagnose.target = self
@@ -609,6 +657,195 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         sections[pair[0]] = section
         Settings.sections = sections
         if mode != .arranging { apply() }
+    }
+
+    // MARK: - Profiles
+
+    private var profileTitle: String {
+        guard let active = Profiles.active else { return L("Profiles") }
+        return Profiles.isActiveUnchanged ? String(format: L("Profile: %@"), active)
+                                          : String(format: L("Profile: %@ (changed)"), active)
+    }
+
+    private func profilesMenu() -> NSMenu {
+        let menu = NSMenu()
+        for name in Profiles.names {
+            let entry = NSMenuItem(title: name, action: #selector(activateProfile(_:)), keyEquivalent: "")
+            entry.target = self
+            entry.representedObject = name
+            entry.state = Profiles.active == name ? .on : .off
+            menu.addItem(entry)
+        }
+        if !Profiles.names.isEmpty { menu.addItem(.separator()) }
+
+        let save = NSMenuItem(title: L("Save Current Layout as Profile…"), action: #selector(saveProfile), keyEquivalent: "")
+        save.target = self
+        menu.addItem(save)
+        if let active = Profiles.active, !Profiles.isActiveUnchanged {
+            let update = NSMenuItem(title: String(format: L("Update “%@”"), active), action: #selector(updateProfile), keyEquivalent: "")
+            update.target = self
+            menu.addItem(update)
+        }
+
+        if !Profiles.names.isEmpty {
+            let display = NSMenuItem(title: L("With an External Display"), action: nil, keyEquivalent: "")
+            let displayMenu = NSMenu()
+            for name in [""] + Profiles.names {
+                let entry = NSMenuItem(title: name.isEmpty ? L("Don't Switch") : name,
+                                       action: #selector(setDisplayProfile(_:)), keyEquivalent: "")
+                entry.target = self
+                entry.representedObject = name
+                entry.state = (Profiles.displayProfile ?? "") == name ? .on : .off
+                displayMenu.addItem(entry)
+            }
+            display.submenu = displayMenu
+            menu.addItem(display)
+
+            let delete = NSMenuItem(title: L("Delete"), action: nil, keyEquivalent: "")
+            let deleteMenu = NSMenu()
+            for name in Profiles.names {
+                let entry = NSMenuItem(title: name, action: #selector(deleteProfile(_:)), keyEquivalent: "")
+                entry.target = self
+                entry.representedObject = name
+                deleteMenu.addItem(entry)
+            }
+            delete.submenu = deleteMenu
+            menu.addItem(delete)
+        }
+        return menu
+    }
+
+    @objc private func activateProfile(_ sender: NSMenuItem) {
+        guard let name = sender.representedObject as? String, Profiles.activate(name) else { return }
+        if mode != .arranging { apply() }
+    }
+
+    @objc private func saveProfile() {
+        let alert = NSAlert()
+        alert.messageText = L("Save Profile")
+        alert.informativeText = L("Saves which apps are Visible, Hidden and Always Hidden right now.")
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
+        field.placeholderString = L("e.g. Work, Presentation")
+        alert.accessoryView = field
+        alert.addButton(withTitle: L("Save"))
+        alert.addButton(withTitle: L("Cancel"))
+        NSApp.activate()
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let name = field.stringValue.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return }
+        Profiles.save(name)
+    }
+
+    @objc private func updateProfile() {
+        if let active = Profiles.active { Profiles.save(active) }
+    }
+
+    @objc private func setDisplayProfile(_ sender: NSMenuItem) {
+        guard let name = sender.representedObject as? String else { return }
+        Profiles.displayProfile = name.isEmpty ? nil : name
+        Profiles.beforeDisplay = nil
+        if Profiles.displaysChanged(), mode != .arranging { apply() }
+    }
+
+    @objc private func deleteProfile(_ sender: NSMenuItem) {
+        guard let name = sender.representedObject as? String else { return }
+        Profiles.delete(name)
+    }
+
+    // MARK: - Notch
+
+    /// Icons covered by the notch, each opens its menu when chosen.
+    private func notchMenu(_ items: [MenuBarItem]) -> NSMenu {
+        let menu = NSMenu()
+        for item in items.sorted(by: { $0.frame.minX < $1.frame.minX }) {
+            let app = NSRunningApplication(processIdentifier: item.pid)
+            let entry = NSMenuItem(title: app?.localizedName ?? item.bundleID ?? "pid \(item.pid)",
+                                   action: #selector(pressCoveredItem(_:)), keyEquivalent: "")
+            entry.target = self
+            entry.representedObject = [Int(item.pid), item.frame.origin.x, item.frame.origin.y, item.frame.width, item.frame.height]
+            if let icon = app?.icon?.copy() as? NSImage {
+                icon.size = NSSize(width: 16, height: 16)
+                entry.image = icon
+            }
+            menu.addItem(entry)
+        }
+        menu.addItem(.separator())
+        let tip = NSMenuItem(title: L("Tip: Move rarely used icons to Hidden to make room."), action: nil, keyEquivalent: "")
+        tip.isEnabled = false
+        menu.addItem(tip)
+        return menu
+    }
+
+    @objc private func pressCoveredItem(_ sender: NSMenuItem) {
+        guard let values = sender.representedObject as? [Any], values.count == 5,
+              let pid = values[0] as? Int else { return }
+        let numbers = values.dropFirst().compactMap { ($0 as? CGFloat) ?? ($0 as? Double).map { CGFloat($0) } }
+        guard numbers.count == 4 else { return }
+        let frame = CGRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3])
+        // Let our own menu close first, then click the covered icon
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 0.25) {
+            MenuBarScanner.press(pid: pid_t(pid), frame: frame)
+        }
+    }
+
+    // MARK: - Updates
+
+    private func updateMenuItem() -> NSMenuItem {
+        if let release = updater.release, updater.phase == .available {
+            let item = NSMenuItem(title: String(format: L("Update to %@…"), release.version),
+                                  action: #selector(installUpdate), keyEquivalent: "")
+            item.target = self
+            return item
+        }
+        let title: String
+        switch updater.phase {
+        case .checking: title = L("Checking for Updates…")
+        case .downloading, .installing: title = L("Installing Update…")
+        case .upToDate: title = L("Check for Updates (Up to Date)")
+        default: title = L("Check for Updates")
+        }
+        let item = NSMenuItem(title: title, action: #selector(checkForUpdates), keyEquivalent: "")
+        item.target = self
+        return item
+    }
+
+    @objc private func checkForUpdates() {
+        updater.check()
+        // Report the result once the check is done
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+            guard let self else { return }
+            switch self.updater.phase {
+            case .available: self.installUpdate()
+            case .upToDate:
+                self.showAlert(L("MenuHide Is Up to Date"), String(format: L("Version %@ is the newest."), Updater.currentVersion))
+            case .failed(let message): self.showAlert(L("Update Check Failed"), message)
+            default: break
+            }
+        }
+    }
+
+    @objc private func installUpdate() {
+        guard let release = updater.release else { return }
+        let alert = NSAlert()
+        alert.messageText = String(format: L("MenuHide %@ Is Available"), release.version)
+        alert.informativeText = String(release.notes.prefix(600))
+        alert.addButton(withTitle: L("Install and Relaunch"))
+        alert.addButton(withTitle: L("Later"))
+        NSApp.activate()
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        // Show every icon again before the app is replaced
+        bridge.releaseRestriction()
+        if method == .native, (try? NativeHider.apply(hidden: [])).map({ !$0.isEmpty }) == true {
+            Self.restartMenuBarAgent()
+        }
+        updater.install()
+    }
+
+    @objc private func setHotKey(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let combo = HotKeyCombo(rawValue: raw) else { return }
+        Settings.hotKey = combo
+        hotKey.register(combo)
     }
 
     @objc private func toggleArrangeFromMenu() {

@@ -14,3 +14,32 @@
 "Grant Access to the Menu Bar App List" = "Grant Access to the Menu Bar App List";
 "Select “group.com.apple.controlcenter.plist” and click Grant Access. MenuHide gets access to this one file only." = "Select “group.com.apple.controlcenter.plist” and click Grant Access. MenuHide gets access to this one file only.";
 "Grant Access" = "Grant Access";
+
+/* 0.6 */
+"Behind the Notch (%d)" = "Behind the Notch (%d)";
+"Keyboard Shortcut" = "Keyboard Shortcut";
+"Profiles" = "Profiles";
+"Profile: %@" = "Profile: %@";
+"Profile: %@ (changed)" = "Profile: %@ (changed)";
+"Save Current Layout as Profile…" = "Save Current Layout as Profile…";
+"Update “%@”" = "Update “%@”";
+"With an External Display" = "With an External Display";
+"Don't Switch" = "Don't Switch";
+"Delete" = "Delete";
+"Save Profile" = "Save Profile";
+"Saves which apps are Visible, Hidden and Always Hidden right now." = "Saves which apps are Visible, Hidden and Always Hidden right now.";
+"e.g. Work, Presentation" = "e.g. Work, Presentation";
+"Save" = "Save";
+"Cancel" = "Cancel";
+"Tip: Move rarely used icons to Hidden to make room." = "Tip: Move rarely used icons to Hidden to make room.";
+"Update to %@…" = "Update to %@…";
+"Checking for Updates…" = "Checking for Updates…";
+"Installing Update…" = "Installing Update…";
+"Check for Updates (Up to Date)" = "Check for Updates (Up to Date)";
+"Check for Updates" = "Check for Updates";
+"MenuHide Is Up to Date" = "MenuHide Is Up to Date";
+"Version %@ is the newest." = "Version %@ is the newest.";
+"Update Check Failed" = "Update Check Failed";
+"MenuHide %@ Is Available" = "MenuHide %@ Is Available";
+"Install and Relaunch" = "Install and Relaunch";
+"Off" = "Off";

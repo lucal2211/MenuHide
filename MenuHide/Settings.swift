@@ -97,4 +97,14 @@ enum Settings {
         get { defaults.object(forKey: "autoHideDelay") as? Double ?? 3 }
         set { defaults.set(newValue, forKey: "autoHideDelay") }
     }
+
+    static var hotKey: HotKeyCombo {
+        get { HotKeyCombo(rawValue: defaults.string(forKey: "hotKey") ?? "") ?? .controlOptionM }
+        set { defaults.set(newValue.rawValue, forKey: "hotKey") }
+    }
+
+    static var checkForUpdates: Bool {
+        get { defaults.object(forKey: "checkForUpdates") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "checkForUpdates") }
+    }
 }
