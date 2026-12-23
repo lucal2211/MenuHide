@@ -2,8 +2,8 @@
 #   brew tap lucal2211/menuhide https://github.com/lucal2211/MenuHide
 #   brew install --cask menuhide
 cask "menuhide" do
-  version "0.5"
-  sha256 "f93a6a5f96a3f0a7a46eb42f3252273c3a7c21243c24d96eba3f5e220aeb69f4"
+  version "0.6"
+  sha256 "b7da973843134ebcb8daaf8036a4cb156e33cbe2cdeb6f043c882584691a375d"
 
   url "https://github.com/lucal2211/MenuHide/releases/download/v#{version}/MenuHide-#{version}.dmg"
   name "MenuHide"
